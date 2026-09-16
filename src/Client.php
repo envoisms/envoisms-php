@@ -27,14 +27,38 @@ final class Client
     ) {}
 
     // --- Messages ---
-    public function send(array $payload): array
+    /**
+     * Send one message. Returns the API's 202 body:
+     * ['id' => ..., 'to' => ..., 'channel' => ..., 'status' => 'queued', 'cost' => ['eur' => ..., 'mad' => ...]].
+     *
+     * 'channel' defaults to 'sms', which is what an ordinary text to a customer
+     * needs — even when that customer uses WhatsApp. 'whatsapp' sends from YOUR
+     * OWN connected WhatsApp Business number: without one the API answers
+     * 403 WHATSAPP_NOT_CONNECTED, and a free-form text outside the 24-hour
+     * customer window answers 400 OUT_OF_24H_WINDOW (pass 'template'). Nothing
+     * is charged in either case. For a one-time code over WhatsApp with no
+     * connection, use sendOtp(['channel' => 'whatsapp']).
+     *
+     * $idempotencyKey is sent as the Idempotency-Key header (generated when
+     * omitted) so a retried request can never queue and bill the message twice.
+     */
+    public function send(array $payload, ?string $idempotencyKey = null): array
     {
-        return $this->request('POST', '/v1/messages', $payload);
+        return $this->request('POST', '/v1/messages', $payload, ['Idempotency-Key: ' . ($idempotencyKey ?: self::uuid())]);
     }
 
-    public function sendBulk(array $payload): array
+    /** Returns ['batch_id', 'total', 'channel', 'estimated_cost', 'messages' => [...], 'rejected'? => [...]]. */
+    public function sendBulk(array $payload, ?string $idempotencyKey = null): array
     {
-        return $this->request('POST', '/v1/messages/bulk', $payload);
+        return $this->request('POST', '/v1/messages/bulk', $payload, ['Idempotency-Key: ' . ($idempotencyKey ?: self::uuid())]);
+    }
+
+    private static function uuid(): string
+    {
+        $b = random_bytes(16);
+        $b[6] = chr((ord($b[6]) & 0x0f) | 0x40);
+        $b[8] = chr((ord($b[8]) & 0x3f) | 0x80);
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($b), 4));
     }
 
     public function getMessage(string $messageId): array
@@ -147,7 +171,7 @@ final class Client
     }
 
     // --- Internal Request Helper with Retries ---
-    private function request(string $method, string $path, ?array $payload = null): array
+    private function request(string $method, string $path, ?array $payload = null, array $extraHeaders = []): array
     {
         $url = rtrim($this->baseUrl, '/') . $path;
         $lastError = null;
@@ -158,11 +182,11 @@ final class Client
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_CUSTOMREQUEST => $method,
                 CURLOPT_TIMEOUT => $this->timeoutSeconds,
-                CURLOPT_HTTPHEADER => [
+                CURLOPT_HTTPHEADER => array_merge([
                     'Authorization: Bearer ' . $this->apiKey,
                     'Content-Type: application/json',
-                    'User-Agent: EnvoiSMS-PHPSDK/1.1.0',
-                ],
+                    'User-Agent: EnvoiSMS-PHPSDK/1.2.0',
+                ], $extraHeaders),
             ]);
 
             if ($payload !== null) {
