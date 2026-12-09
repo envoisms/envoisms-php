@@ -1,7 +1,7 @@
 # EnvoiSMS PHP SDK
 
 [![Packagist version](https://img.shields.io/packagist/v/envoisms/envoisms-php.svg)](https://packagist.org/packages/envoisms/envoisms-php)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/n4ouri/envoisms-php/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/envoisms/envoisms-php/blob/main/LICENSE)
 
 Official PHP SDK for [EnvoiSMS.ma](https://envoisms.ma) — the direct-operator **SMS**, **WhatsApp Business (WABA)** and **OTP verification** API platform for Morocco (Maroc).
 

@@ -7,8 +7,8 @@
     "homepage": "https://envoisms.ma",
     "support": {
         "docs": "https://envoisms.ma/fr/docs/",
-        "issues": "https://github.com/n4ouri/envoisms-php/issues",
-        "source": "https://github.com/n4ouri/envoisms-php"
+        "issues": "https://github.com/envoisms/envoisms-php/issues",
+        "source": "https://github.com/envoisms/envoisms-php"
     },
     "authors": [
         {
